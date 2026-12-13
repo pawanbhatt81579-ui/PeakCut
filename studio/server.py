@@ -2608,5 +2608,9 @@ def main():
                 proxy_headers=_trust_proxy(), forwarded_allow_ips=list(_PROXY_CIDRS), **tls)
 
 
+from . import engines
+engines.mount(app, _admin, _on_this_computer, config)
+
+
 if __name__ == "__main__":
     main()
