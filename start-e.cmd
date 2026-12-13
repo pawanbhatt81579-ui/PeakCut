@@ -26,6 +26,7 @@ where ffmpeg >nul 2>&1 || (
   exit /b 1
 )
 where ffprobe >nul 2>&1 || exit /b 1
+if /i "%~1"=="engines" goto engines
 set "PY=%BASE%\venv\Scripts\python.exe"
 if not exist "%PY%" (
   python -m venv "%BASE%\venv" || exit /b 1
@@ -38,3 +39,7 @@ copy /y requirements.txt "%BASE%\venv\ready.txt" >nul
 :run
 echo Choose E:\PeakCut for browser exports.
 "%PY%" -m studio.server
+exit /b %errorlevel%
+:engines
+py -3.11 -m studio.engines
+exit /b %errorlevel%
