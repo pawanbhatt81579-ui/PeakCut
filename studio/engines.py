@@ -94,7 +94,7 @@ def command(key, value, search, out):
         "kitty": ["main.py", "process", url, "--force"],
         "mint": ["main.py", url, "--mode", "local", "--num-clips", "5",
                  "--output-json", str(out/"result.json")],
-        "chop": ["chopify.py", url, "--workdir", str(out), "--max-clips", "5",
+        "chop": ["chopify.py", url, "--workdir", str(out.parent/"work"), "--out", str(out), "--max-clips", "5",
                  "--action", "all"] + (["--semantic", search] if search else []),
         "open": ["main.py", "--url", url, "--format", "vertical", "--output", str(out)],
     }[key]
@@ -119,7 +119,7 @@ def process(folder, state, args):
             result = subprocess.run([str(python(key)), *args], cwd=src, env=env,
                                     stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         files = []
-        for base in [out, src/"data"] if key == "kitty" else [out]:
+        for base in [out, src/"data"/"clips"] if key == "kitty" else [out]:
             for f in base.rglob("*"):
                 if (f.suffix.lower() in {".mp4", ".webm", ".mov"} and f.is_file()
                         and f.resolve().is_relative_to(base.resolve()) and f.stat().st_size
@@ -195,7 +195,7 @@ def mount(app, admin, local, config):
             raise HTTPException(404)
         if (index < 0 or path.suffix.lower() not in {".mp4", ".webm", ".mov"}
             or not path.is_file() or not (path.is_relative_to((folder/"output").resolve())
-            or path.is_relative_to((root("kitty")/"src"/"data").resolve()))):
+            or path.is_relative_to((root("kitty")/"src"/"data"/"clips").resolve()))):
             raise HTTPException(404)
         return FileResponse(path, filename=path.name)
 
@@ -207,6 +207,7 @@ if __name__ == "__main__":
     for key in sys.argv[1:] or ENGINES:
         try:
             install(key)
+            print(key, "installed")
         except Exception as exc:
             failures.append(key)
             print(key, exc)
