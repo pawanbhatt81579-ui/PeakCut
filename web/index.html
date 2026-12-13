@@ -2267,6 +2267,7 @@ textarea.cpg-in{height:auto;padding:8px 12px;resize:vertical}.cpg-in:focus{borde
 <div class="pop" id="bellpop" role="dialog" aria-label="Notifications" hidden></div>
 <div class="pop menu" id="acctpop" role="menu" hidden></div>
 
+<script defer src="/assets/local-studio.js"></script>
 <script src="/assets/gradient-ascii.js"></script>
 <script>
 /* ============================================================ helpers */
@@ -2795,6 +2796,7 @@ function moveInd() {
 }
 function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}" title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
   put($("#nav"), nav("overview", navIc("home", "overview"), "Home") +
+    `<button class="nav-item" id="pc-open" title="Local studio">${ic("plusc")}<span class="label">Local studio</span></button>` +
     nav("library", navIc("film", "library"), "All videos", (() => {
       // anything of yours still moving: a video being made, a stream being recorded, or a clip being made again
       const making = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length,
