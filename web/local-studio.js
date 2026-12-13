@@ -197,6 +197,86 @@ function peakStudio(){
     media.forEach(m=>{if(m.src)URL.revokeObjectURL(m.src)});
     audio?.close();d.remove();
   };
+  const panel=document.createElement('details');
+  panel.innerHTML=`<summary style="cursor:pointer;font-weight:bold;padding:12px 0">Generate with five engines</summary>
+    <fieldset>
+      <label>Engine <select id="enginePC">
+        <option value="kitty">Clips Kitty · highlights</option>
+        <option value="mint">ClipMint · gaming shorts</option>
+        <option value="chop">Chopify · semantic search</option>
+        <option value="open">OpenShorts · vertical clips</option>
+        <option value="purffle">PurffleShorts · narrated story</option>
+      </select></label>
+      <input id="inputPC" style="width:100%" placeholder="YouTube URL or video ID" maxlength="300">
+      <input id="searchPC" style="width:100%" hidden placeholder="Optional topic to find" maxlength="200">
+      <p>Use media you have permission to process. Engines can contact external AI and media services using their own settings. No automatic publishing.</p>
+      <button id="runPC" disabled>Generate</button> <span id="engineStatus"></span>
+      <output id="responsePC" role="status"></output>
+      <div id="resultsPC" style="max-height:220px;overflow:auto"></div>
+    </fieldset>`;
+  d.querySelector('section').before(panel);
+  const engine=q('enginePC'), runButton=q('runPC'), info=q('engineStatus'), notice=q('responsePC');
+  const names=Object.fromEntries([...engine.options].map(o=>[o.value,o.text.split(' · ')[0]]));
+  let snapshot, timer, loading=false;
+  async function request(path='',body){
+    const res=await fetch('/api/engines'+path,{method:body?'POST':'GET',cache:'no-store',
+      headers:{'X-PeakCut':'studio','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!res.ok)throw Error((await res.json().catch(()=>({}))).detail||'Could not reach the engine service.');
+    return path?res.blob():res.json();
+  }
+  function choice(){
+    q('inputPC').placeholder=engine.value==='purffle'?'Describe your story':'YouTube URL or video ID';
+    q('searchPC').hidden=engine.value!=='chop';
+    const installed=snapshot?.ready[engine.value];
+    runButton.disabled=!installed||snapshot.busy||loading;
+    info.textContent=!snapshot?'Checking installation…':!installed?'Install with start-e.cmd engines':
+      snapshot.busy?'A job is running.':'Installed';
+  }
+  engine.onchange=()=>{q('inputPC').value='';choice()};
+  async function refresh(){
+    clearTimeout(timer);
+    if(!panel.open||!d.open)return;
+    try{
+      snapshot=await request();choice();
+      const results=q('resultsPC');results.replaceChildren();
+      for(const job of snapshot.runs){
+        const line=document.createElement('p');
+        line.textContent=names[job.engine]+' · '+job.status+' · '+job.id.slice(0,8)+' ';
+        line.title='E:\\PeakCut\\runs\\'+job.id+'\\run.log';
+        job.files.forEach((name,index)=>{
+          const button=document.createElement('button');
+          button.textContent='Edit '+name;
+          button.onclick=async()=>{
+            button.disabled=true;
+            try{
+              const blob=await request('/'+job.id+'/'+index);
+              if(!d.open||busy)return;
+              const transfer=new DataTransfer();
+              transfer.items.add(new File([blob],name,{type:blob.type}));
+              q('source').files=transfer.files;
+              q('layout').value='fit';q('start').value=0;q('seek').value=0;
+              q('source').onchange();panel.open=false;
+              status.textContent='Loaded '+name;
+            }catch(e){notice.textContent=e.message}
+            finally{button.disabled=false}
+          };
+          line.append(button);
+        });
+        results.append(line);
+      }
+      if(snapshot.busy&&d.open&&panel.open)timer=setTimeout(refresh,3500);
+    }catch(e){info.textContent=e.message;runButton.disabled=true}
+  }
+  panel.ontoggle=refresh;
+  d.addEventListener('close',()=>clearTimeout(timer));
+  runButton.onclick=async()=>{
+    loading=true;choice();notice.textContent='';
+    try{
+      const result=await request('',{engine:engine.value,source:q('inputPC').value.trim(),search:engine.value==='chop'?q('searchPC').value.trim():''});
+      notice.textContent='Job folder on E: · PeakCut\\runs\\'+result.id;
+    }catch(e){notice.textContent=e.message}
+    finally{loading=false;await refresh()}
+  };
   sync();d.showModal();
 }
 document.addEventListener('click',e=>{
